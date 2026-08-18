@@ -1,6 +1,6 @@
-import { Mode, type ModeType } from "@hrishicli/shared";
-import { EmptyBorder } from "../border";
 import { useTheme } from "../../providers/theme";
+import { EmptyBorder } from "../border";
+import { Mode, type ModeType } from "@hrishicli/shared";
 
 type Props = {
   message: string;
@@ -14,7 +14,7 @@ export function UserMessage({ message, mode }: Props) {
     <box width="100%" alignItems="center">
       <box
         border={["left"]}
-        borderColor={mode === Mode.PLAN ? colors.planMode : colors.primary}
+        borderColor={mode === "PLAN" ? colors.planMode : colors.primary}
         width="100%"
         customBorderChars={{
           ...EmptyBorder,

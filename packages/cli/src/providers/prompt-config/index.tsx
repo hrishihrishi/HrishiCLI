@@ -43,16 +43,16 @@ export function PromptConfigProvider({ children }: PromptConfigProviderProps) {
     setMode((m) => (m === Mode.BUILD ? Mode.PLAN : Mode.BUILD));
   }, []);
 
+  const value: PromptConfigContextValue = {
+    mode,
+    toggleMode,
+    setMode,
+    model,
+    setModel,
+  };
+
   return (
-    <PromptConfigContext.Provider
-      value={{
-        mode,
-        toggleMode,
-        setMode,
-        model,
-        setModel,
-      }}
-    >
+    <PromptConfigContext.Provider value={value}>
       {children}
     </PromptConfigContext.Provider>
   );

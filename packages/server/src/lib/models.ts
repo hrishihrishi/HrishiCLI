@@ -6,15 +6,14 @@ import {
   type SupportedChatModelId,
   type SupportedProvider,
 } from "@hrishicli/shared";
-import type { ProviderOptions } from "@ai-sdk/provider-utils";
 import type { LanguageModel } from "ai";
+import type { ProviderOptions } from "@ai-sdk/provider-utils";
 
 type AnthropicModelId = Extract<
   SupportedChatModel,
   { provider: "anthropic" }
 >["id"];
 type OpenAIModelId = Extract<SupportedChatModel, { provider: "openai" }>["id"];
-type GeminiModelId = Extract<SupportedChatModel, { provider: "google" }>["id"];
 
 export type ResolvedModel = {
   model: LanguageModel;
@@ -42,18 +41,15 @@ const ANTHROPIC_PROVIDER_OPTIONS: Partial<
       },
     },
   },
-};
-
-const OPENAI_PROVIDER_OPTIONS: Partial<Record<OpenAIModelId, ProviderOptions>> =
-  {
-    "gpt-5.4": {
-      openai: {
-        thinking: {
-          reasoningSummary: "detailed",
-        },
+  "claude-haiku-4-5": {
+    anthropic: {
+      thinking: {
+        type: "enabled",
+        budgetTokens: 10000,
       },
     },
-  };
+  },
+};
 
 function assertUnsupportedProvider(provider: never): never {
   throw new Error(`Unsupported provider: ${provider}`);
@@ -67,6 +63,28 @@ function resolveAnthropicModel(modelId: AnthropicModelId): ResolvedModel {
     providerOptions: ANTHROPIC_PROVIDER_OPTIONS[modelId],
   };
 }
+
+const OPENAI_PROVIDER_OPTIONS: Partial<Record<OpenAIModelId, ProviderOptions>> =
+  {
+    "gpt-5.4": {
+      openai: {
+        reasoningEffort: "high",
+        maxCompletionTokens: 10000,
+      },
+    },
+    "gpt-5.4-mini": {
+      openai: {
+        reasoningEffort: "medium",
+        maxCompletionTokens: 10000,
+      },
+    },
+    "gpt-5.4-nano": {
+      openai: {
+        reasoningEffort: "low",
+        maxCompletionTokens: 10000,
+      },
+    },
+  };
 
 function resolveOpenAIModel(modelId: OpenAIModelId): ResolvedModel {
   return {

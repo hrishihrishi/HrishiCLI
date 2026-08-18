@@ -51,6 +51,7 @@ export async function executeLocalTool(
           }
         : { content };
     }
+
     case "listDirectory": {
       const { path } = toolInputSchemas.listDirectory.parse(input);
       const { cwd, resolved } = resolveInsideCwd(path);
@@ -75,6 +76,7 @@ export async function executeLocalTool(
       );
       return { path: relative(cwd, resolved) || ".", entries: results };
     }
+
     case "glob": {
       const { pattern, path } = toolInputSchemas.glob.parse(input);
       const { cwd, resolved } = resolveInsideCwd(path);
@@ -98,6 +100,7 @@ export async function executeLocalTool(
       files.sort();
       return { files, ...(truncated ? { truncated: true } : {}) };
     }
+
     case "grep": {
       const { pattern, path, include } = toolInputSchemas.grep.parse(input);
       const { cwd, resolved } = resolveInsideCwd(path);
@@ -122,11 +125,14 @@ export async function executeLocalTool(
       ]);
       const exitCode = await proc.exited;
 
-      if (exitCode !== 0 && exitCode !== 1)
+      if (exitCode !== 0 && exitCode !== 1) {
         throw new Error(`grep failed: ${stderr.trim()}`);
-      if (!stdout.trim()) return { matches: [], message: "No matches found" };
+      }
+      if (!stdout.trim()) {
+        return { matches: [], message: "No matches found" };
+      }
 
-      const lines = stdout.trim().split("\n");
+      const lines = stdout.split("\n").filter(Boolean);
       const matches: { file: string; line: number; content: string }[] = [];
       let truncated = false;
 
@@ -150,6 +156,7 @@ export async function executeLocalTool(
         ...(truncated ? { truncated: true, totalMatches: lines.length } : {}),
       };
     }
+
     case "writeFile": {
       const { path, content } = toolInputSchemas.writeFile.parse(input);
       const { cwd, resolved } = resolveInsideCwd(path);
@@ -161,6 +168,7 @@ export async function executeLocalTool(
         bytesWritten: Buffer.byteLength(content, "utf-8"),
       };
     }
+
     case "editFile": {
       const { path, oldString, newString } =
         toolInputSchemas.editFile.parse(input);
@@ -173,8 +181,12 @@ export async function executeLocalTool(
         throw new Error(`oldString is ambiguous; found ${occurrences} matches`);
 
       await writeFile(resolved, content.replace(oldString, newString), "utf-8");
-      return { success: true as const, path: relative(cwd, resolved) };
+      return {
+        success: true as const,
+        path: relative(cwd, resolved),
+      };
     }
+
     case "bash": {
       const { command, timeout = DEFAULT_TIMEOUT } =
         toolInputSchemas.bash.parse(input);
@@ -197,6 +209,7 @@ export async function executeLocalTool(
         exitCode,
       };
     }
+
     default:
       throw new Error(`Unknown tool: ${toolName}`);
   }

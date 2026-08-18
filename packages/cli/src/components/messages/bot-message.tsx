@@ -1,9 +1,9 @@
 import prettyMs from "pretty-ms";
 import { EmptyBorder } from "../border";
-import { useTheme } from "../../providers/theme";
-import type { Message } from "../../hooks/use-chat";
-import { Mode, type ModeType } from "@hrishicli/shared";
 import { TextAttributes } from "@opentui/core";
+import { Mode, type ModeType } from "@hrishicli/shared";
+import type { Message } from "../../hooks/use-chat";
+import { useTheme } from "../../providers/theme";
 
 type ClientMessagePart = Message["parts"][number];
 type ToolPart = Extract<
@@ -26,7 +26,7 @@ function formatToolName(name: string): string {
 }
 
 function isToolPart(part: ClientMessagePart): part is ToolPart {
-  return part.type === "dynamic-tool" || part.type.startsWith("tool-");
+  return part.type.startsWith("tool-") || part.type === "dynamic-tool";
 }
 
 function formatToolArgs(tc: ToolPart): string {
@@ -69,6 +69,7 @@ export function BotMessage({
   streaming = false,
 }: Props) {
   const { colors } = useTheme();
+
   return (
     <box width="100%" alignItems="center">
       {groupConsecutiveParts(parts).map((group, i) => (
@@ -113,11 +114,11 @@ export function BotMessage({
                   paddingX={2}
                 >
                   <text attributes={TextAttributes.DIM}>
-                    <em fg={colors.info}>{formatToolName(toolName)}:</em>{" "}
+                    <em fg={colors.info}>{formatToolName(toolName)}</em>:{" "}
                     {formatToolArgs(part)}
                     {part.state !== "output-available" &&
                     part.state !== "output-error"
-                      ? " …"
+                      ? "..."
                       : ""}
                     {part.state === "output-error" ? ` ${part.errorText}` : ""}
                   </text>
@@ -146,13 +147,13 @@ export function BotMessage({
           <box flexDirection="row" gap={1}>
             <text>{mode === Mode.PLAN ? "Plan" : "Build"}</text>
             <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
-              ›
+              |
             </text>
             <text attributes={TextAttributes.DIM}>{model}</text>
             {durationMs != null && (
               <>
                 <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
-                  ›
+                  |
                 </text>
                 <text attributes={TextAttributes.DIM}>
                   {prettyMs(durationMs)}

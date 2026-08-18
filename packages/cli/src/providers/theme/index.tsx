@@ -3,8 +3,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createContext, useContext, useState, useCallback } from "react";
 import type { ReactNode } from "react";
-import type { ThemeColors, Theme } from "../../theme";
-import { DEFAULT_THEME, THEMES } from "../../theme";
+import {
+  type ThemeColors,
+  type Theme,
+  THEMES,
+  DEFAULT_THEME,
+} from "../../theme";
 
 const CONFIG_DIR = join(homedir(), ".hrishicli");
 const THEME_PREFERENCES_PATH = join(CONFIG_DIR, "preferences.json");
@@ -16,7 +20,7 @@ type ThemePreferences = {
 function getInitialTheme(): Theme {
   try {
     const preferences = JSON.parse(
-      readFileSync(THEME_PREFERENCES_PATH, "utf8"),
+      readFileSync(THEME_PREFERENCES_PATH, "utf-8"),
     ) as Partial<ThemePreferences>;
     const savedTheme = THEMES.find(
       (theme) => theme.name === preferences.themeName,

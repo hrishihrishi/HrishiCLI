@@ -6,7 +6,7 @@ import { useTheme } from "../../providers/theme";
 
 const MAX_VISIBLE_ITEMS = 8;
 
-// Align all command names in a fixed-width column so their descriptions
+// Align all command names in a fixed-width column so their description
 // start at the same horizontal position for a clean tabular look.
 // The width adjusts to accommodate the longest command name.
 const COMMAND_COL_WIDTH = Math.max(...COMMANDS.map((cmd) => cmd.name.length)) + 4;
@@ -71,4 +71,4 @@ export function CommandMenu({
       })}
     </scrollbox>
   );
-};
+}

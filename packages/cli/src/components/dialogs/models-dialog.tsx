@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { useDialog } from "../../providers/dialog";
 import { DialogSearchList } from "../dialog-search-list";
-import { Mode } from "@hrishicli/database/enums";
 import type { SupportedChatModelId } from "@hrishicli/shared";
 
 type ModelsDialogContentProps = {
@@ -20,7 +19,7 @@ export const ModelsDialogContent = ({
       onSelectModel(modelId);
       dialog.close();
     },
-    [dialog, onSelectModel],
+    [onSelectModel, dialog],
   );
 
   return (

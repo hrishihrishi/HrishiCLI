@@ -40,48 +40,140 @@ export const toolInputSchemas = {
     description: z.string().optional().describe("Short description of the command"),
     timeout: z.number().optional().describe("Timeout in milliseconds"),
   }),
-} as const;
+};
 
-export const readOnlyToolContracts = {
+const readOnlyToolContracts = {
   readFile: tool({
-    description: "Read a file from the current project directory.",
+    description: "Read the contents of a file in the project",
     inputSchema: toolInputSchemas.readFile,
   }),
   listDirectory: tool({
-    description: "List entries in a directory under the current project directory.",
+    description: "List files and directories in a project directory",
     inputSchema: toolInputSchemas.listDirectory,
   }),
   glob: tool({
-    description: "Find files matching a glob pattern under the current project directory.",
+    description: "Find project files matching a glob pattern",
     inputSchema: toolInputSchemas.glob,
   }),
   grep: tool({
-    description:
-      "Search file contents with a regular expression under the current project directory.",
+    description: "Search project files for a regular expression",
     inputSchema: toolInputSchemas.grep,
   }),
-} as const;
+};
 
-export const buildToolContracts = {
+const buildToolContracts = {
   ...readOnlyToolContracts,
   writeFile: tool({
-    description: "Create or overwrite a file under the current project directory.",
+    description: "Create or overwrite a file in the project",
     inputSchema: toolInputSchemas.writeFile,
   }),
   editFile: tool({
-    description: "Replace exact text in a file under the current project directory.",
+    description: "Replace one unique text occurrence in a project file",
     inputSchema: toolInputSchemas.editFile,
   }),
   bash: tool({
-    description: "Run a shell command in the current project directory.",
+    description: "Run a shell command in the project directory",
     inputSchema: toolInputSchemas.bash,
   }),
-} as const;
+};
 
 export type ToolContracts = typeof buildToolContracts;
 
 export function getToolContracts(mode: ModeType) {
-  return mode === Mode.PLAN 
-    ? readOnlyToolContracts 
-    : buildToolContracts;
-};
+  return mode === Mode.PLAN ? readOnlyToolContracts : buildToolContracts;
+}
+
+// Keep the explicit key schema here because the one-argument z.record(...)
+// form does not type-check cleanly with the Zod typings used in this workspace.
+export const toolCallArgsSchema = z.record(z.string(), z.json());
+
+export const neoLensFileStatusSchema = z.enum([
+  "inspected",
+  "modified",
+  "failed",
+  "verified",
+]);
+
+export const neoLensActivityEventSchema = z.object({
+  id: z.string(),
+  toolCallId: z.string(),
+  toolName: z.string(),
+  phase: z.enum(["started", "completed"]),
+  status: neoLensFileStatusSchema,
+  filePaths: z.array(z.string()),
+  mcpServer: z.string().optional(),
+  timestampMs: z.number().nonnegative(),
+  offsetMs: z.number().nonnegative(),
+  durationMs: z.number().nonnegative().optional(),
+  summary: z.string(),
+});
+
+export type NeoLensFileStatus = z.infer<typeof neoLensFileStatusSchema>;
+export type NeoLensActivityEvent = z.infer<typeof neoLensActivityEventSchema>;
+
+export const messagePartSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("reasoning"),
+    text: z.string(),
+  }),
+  z.object({
+    type: z.literal("tool-call"),
+    id: z.string(),
+    name: z.string(),
+    args: toolCallArgsSchema,
+    result: z.string().optional(),
+    activity: z
+      .object({
+        started: neoLensActivityEventSchema,
+        completed: neoLensActivityEventSchema.optional(),
+      })
+      .optional(),
+  }),
+  z.object({
+    type: z.literal("text"),
+    text: z.string(),
+  }),
+]);
+
+export const messagePartsSchema = z.array(messagePartSchema);
+
+export type MessagePart = z.infer<typeof messagePartSchema>;
+
+// Tool-call args stay as nested JSON on the wire so the client does not need
+// a second JSON.parse step after decoding the SSE event payload itself.
+export const chatStreamEventSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("text-delta"),
+    text: z.string(),
+  }),
+  z.object({
+    type: z.literal("reasoning-delta"),
+    text: z.string(),
+  }),
+  z.object({
+    type: z.literal("tool-call"),
+    toolCallId: z.string(),
+    toolName: z.string(),
+    args: toolCallArgsSchema,
+  }),
+  z.object({
+    type: z.literal("tool-result"),
+    toolCallId: z.string(),
+    result: z.string(),
+  }),
+  z.object({
+    type: z.literal("neolens-activity"),
+    event: neoLensActivityEventSchema,
+  }),
+  z.object({
+    type: z.literal("done"),
+    messageId: z.string(),
+    durationMs: z.number(),
+  }),
+  z.object({
+    type: z.literal("error"),
+    message: z.string(),
+  }),
+]);
+
+export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;

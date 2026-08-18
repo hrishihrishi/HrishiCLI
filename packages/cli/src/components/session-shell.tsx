@@ -1,5 +1,5 @@
 import { TextAttributes } from "@opentui/core";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { InputBar } from "./input-bar";
 import { Spinner } from "./spinner";
 import { usePromptConfig } from "../providers/prompt-config";
@@ -21,6 +21,10 @@ export function SessionShell({
 }: Props) {
   const { mode } = usePromptConfig();
 
+  const cleanChildren = Children.toArray(children).filter(
+    (child) => typeof child !== "string"
+  );
+
   return (
     <box
       flexDirection="column"
@@ -32,7 +36,7 @@ export function SessionShell({
       gap={1}
     >
       <scrollbox flexGrow={1} width="100%" stickyScroll stickyStart="bottom">
-        <box>{children}</box>
+        <box>{cleanChildren}</box>
       </scrollbox>
       <box flexShrink={0}>
         <InputBar onSubmit={onSubmit} disabled={inputDisabled} />
@@ -49,7 +53,7 @@ export function SessionShell({
         <box flexDirection="row" alignItems="center" gap={2}>
           {loading ? (
             <>
-              <Spinner mode={mode} />
+              <Spinner mode={mode}/>
               {interruptible ? <text>esc to interrupt</text> : null}
             </>
           ) : null}
@@ -62,4 +66,4 @@ export function SessionShell({
       </box>
     </box>
   );
-};
+}

@@ -1,15 +1,15 @@
-import { SUPPORTED_CHAT_MODELS } from "@hrishicli/shared";
+import type { Command } from "./types";
 import {
   AgentsDialogContent,
-  ModelsDialogContent,
-  SessionsDialogContent,
   ThemeDialogContent,
+  SessionsDialogContent,
+  ModelsDialogContent,
+  McpDialogContent,
+  NeoLensDialogContent,
 } from "../dialogs";
-import type { Command } from "./types";
-
+import { SUPPORTED_CHAT_MODELS } from "@hrishicli/shared";
 import { performLogin } from "../../lib/oauth";
 import { clearAuth } from "../../lib/auth";
-
 import { openBillingPortal, openUpgradeCheckout } from "../../lib/upgrade";
 
 export const COMMANDS: Command[] = [
@@ -65,6 +65,29 @@ export const COMMANDS: Command[] = [
     },
   },
   {
+    name: "lens",
+    description: "Explore local code and replay agent activity",
+    value: "/lens",
+    action: (ctx) => {
+      ctx.dialog.open({
+        title: "NeoLens",
+        size: "fullscreen",
+        children: <NeoLensDialogContent />,
+      });
+    },
+  },
+  {
+    name: "mcp",
+    description: "Inspect configured MCP servers and tools",
+    value: "/mcp",
+    action: (ctx) => {
+      ctx.dialog.open({
+        title: "MCP Control Center",
+        children: <McpDialogContent />,
+      });
+    },
+  },
+  {
     name: "theme",
     description: "Change color theme",
     value: "/theme",
@@ -81,16 +104,17 @@ export const COMMANDS: Command[] = [
     value: "/login",
     action: async (ctx) => {
       ctx.toast.show({ message: "Opening browser to sign in..." });
-
       try {
         await performLogin();
-        ctx.toast.show({ variant: "success", message: "Signed in" });
+        ctx.toast.show({
+          variant: "success",
+          message: "Signed in successfully!",
+        });
       } catch (error) {
         const message =
           error instanceof Error
             ? error.message
             : "Sign in failed or timed out";
-
         ctx.toast.show({ variant: "error", message });
       }
     },
@@ -110,7 +134,6 @@ export const COMMANDS: Command[] = [
     value: "/upgrade",
     action: async (ctx) => {
       ctx.toast.show({ message: "Opening credits checkout..." });
-
       try {
         await openUpgradeCheckout();
         ctx.toast.show({
@@ -130,7 +153,6 @@ export const COMMANDS: Command[] = [
     value: "/usage",
     action: async (ctx) => {
       ctx.toast.show({ message: "Opening billing portal..." });
-
       try {
         await openBillingPortal();
         ctx.toast.show({

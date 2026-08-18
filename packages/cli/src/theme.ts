@@ -14,8 +14,8 @@ export type ThemeColors = {
 };
 
 export type Theme = {
-  name: string;
-  colors: ThemeColors;
+    name: string;
+    colors: ThemeColors;
 };
 
 export const THEMES: Theme[] = [

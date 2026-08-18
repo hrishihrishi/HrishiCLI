@@ -25,14 +25,14 @@ export function NewSession() {
     return parsed.success ? parsed.data : null;
   }, [location.state]);
 
-  // Guard: if navigated here directly without state, go home
+  // Guard: if naviagted here directly without state, go home
   useEffect(() => {
     if (!state) {
       navigate("/", { replace: true });
     }
   }, [state, navigate]);
 
-  // Create the session on mount — this screen exists to do this
+  // Create the session on mount - this screen exists to do this
   useEffect(() => {
     if (!state || hasStartedRef.current) return;
 
@@ -44,6 +44,7 @@ export function NewSession() {
         const res = await apiClient.sessions.$post({
           json: {
             title: state.message.slice(0, 100),
+            cwd: process.cwd(),
           },
         });
 
@@ -51,27 +52,27 @@ export function NewSession() {
         if (!res.ok) {
           throw new Error(await getErrorMessage(res));
         }
+
         const session = await res.json();
         navigate(`/sessions/${session.id}`, {
           replace: true,
           state: { session, initialPrompt: state },
         });
-      } catch (error) {
+      } catch (err) {
         if (ignore) return;
         toast.show({
           variant: "error",
           message:
-            error instanceof Error ? error.message : "Failed to create session",
+            err instanceof Error ? err.message : "Failed to create session",
         });
         navigate("/", { replace: true });
       }
     };
-
     createSession();
     return () => {
       ignore = true;
     };
-  }, [state, navigate, toast]);
+  }, [state, toast, navigate]);
 
   if (!state) return null;
 

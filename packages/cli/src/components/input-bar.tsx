@@ -8,15 +8,13 @@ import {
   useEffect,
   type RefObject,
 } from "react";
-
 import { TextAttributes } from "@opentui/core";
-
-import type { TextareaRenderable, ScrollBoxRenderable } from "@opentui/core";
+import { TextareaRenderable, ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard, useRenderer } from "@opentui/react";
-import type { KeyBinding } from "@opentui/core";
-import { useNavigate } from "react-router";
 import { EmptyBorder } from "./border";
 import { StatusBar } from "./status-bar";
+import { useNavigate } from "react-router";
+import { type KeyBinding } from "@opentui/core";
 import { CommandMenu } from "./command-menu";
 import type { Command } from "./command-menu/types";
 import { useCommandMenu } from "./command-menu/use-command-menu";
@@ -117,11 +115,8 @@ async function getMentionCandidates(
     ? normalizedQuery.length - 1
     : normalizedQuery.lastIndexOf("/");
 
-  const directoryPart = hasTrailingSlash
-    ? normalizedQuery.slice(0, -1)
-    : lastSlashIndex === -1
-      ? ""
-      : normalizedQuery.slice(0, lastSlashIndex);
+  const directoryPart =
+    lastSlashIndex === -1 ? "" : normalizedQuery.slice(0, lastSlashIndex);
 
   const namePrefix = hasTrailingSlash
     ? ""
@@ -130,12 +125,15 @@ async function getMentionCandidates(
       : normalizedQuery.slice(lastSlashIndex + 1);
 
   const absoluteDirectory = resolve(CURRENT_DIRECTORY, directoryPart || ".");
+
   if (!isWithinCurrentDirectory(absoluteDirectory)) {
     return [];
   }
 
   try {
-    const entries = await readdir(absoluteDirectory, { withFileTypes: true });
+    const entries = await readdir(absoluteDirectory, {
+      withFileTypes: true,
+    });
     const lowercasePrefix = namePrefix.toLowerCase();
     const showHiddenEntries = namePrefix.startsWith(".");
 
@@ -151,6 +149,7 @@ async function getMentionCandidates(
         if (left.isDirectory() !== right.isDirectory()) {
           return left.isDirectory() ? -1 : 1;
         }
+
         return left.name.localeCompare(right.name);
       })
       .map((entry) => {
@@ -160,6 +159,7 @@ async function getMentionCandidates(
         const kind: MentionCandidate["kind"] = entry.isDirectory()
           ? "directory"
           : "file";
+
         return {
           path: kind === "directory" ? `${path}/` : path,
           kind,
@@ -171,11 +171,14 @@ async function getMentionCandidates(
     }
 
     const fallbackMatches: MentionCandidate[] = [];
+
     const visit = async (
       absoluteDirectory: string,
       directoryPart: string,
     ): Promise<void> => {
-      const entries = await readdir(absoluteDirectory, { withFileTypes: true });
+      const entries = await readdir(absoluteDirectory, {
+        withFileTypes: true,
+      });
 
       for (const entry of entries) {
         if (!showHiddenEntries && entry.name.startsWith(".")) {
@@ -201,6 +204,7 @@ async function getMentionCandidates(
             path: kind === "directory" ? `${path}/` : path,
             kind,
           });
+
           if (fallbackMatches.length >= MAX_FALLBACK_MENTION_CANDIDATES) {
             return;
           }
@@ -208,6 +212,7 @@ async function getMentionCandidates(
 
         if (entry.isDirectory()) {
           await visit(resolve(absoluteDirectory, entry.name), path);
+
           if (fallbackMatches.length >= MAX_FALLBACK_MENTION_CANDIDATES) {
             return;
           }
@@ -216,6 +221,7 @@ async function getMentionCandidates(
     };
 
     await visit(CURRENT_DIRECTORY, "");
+
     return fallbackMatches.sort((left, right) =>
       left.path.localeCompare(right.path),
     );
@@ -273,7 +279,6 @@ function FileMentionMenu({
                 {candidate.path}
               </text>
             </box>
-
             <box width={8} alignItems="flex-end" flexShrink={0}>
               <text selectable={false} fg={isSelected ? "black" : "gray"}>
                 {candidate.kind === "directory" ? "Folder" : "File"}
@@ -304,14 +309,12 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
   const onSubmitRef = useRef<() => void>(() => {});
   const activeMentionRef = useRef<MentionMatch | null>(null);
   const mentionScrollRef = useRef<ScrollBoxRenderable>(null);
-
   const renderer = useRenderer();
   const navigate = useNavigate();
   const toast = useToast();
   const dialog = useDialog();
   const { colors } = useTheme();
   const { isTopLayer, push, pop, setResponder } = useKeyboardLayer();
-
   const [activeMention, setActiveMention] = useState<MentionMatch | null>(null);
   const [mentionCandidates, setMentionCandidates] = useState<
     MentionCandidate[]
@@ -402,7 +405,9 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
       const insertion =
         candidate.kind === "directory" ? candidate.path : `${candidate.path} `;
 
-      const nextText = `${textarea.plainText.slice(0, mention.start)}@${insertion}${textarea.plainText.slice(mention.end)}`;
+      const nextText =
+        `${textarea.plainText.slice(0, mention.start)}@${insertion}` +
+        textarea.plainText.slice(mention.end);
 
       textarea.replaceText(nextText);
       textarea.cursorOffset = mention.start + insertion.length + 1;
@@ -450,7 +455,7 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
     [resolveCommand, handleCommand],
   );
 
-  // Keep the file picker in sync with the current @mention token.
+  // Keep the file picker in sync with the current @mention token
   useEffect(() => {
     if (!activeMention) {
       setMentionCandidates([]);
@@ -467,6 +472,7 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
         if (nextCandidates.length === 0) {
           return 0;
         }
+
         return Math.min(currentIndex, nextCandidates.length - 1);
       });
     };
@@ -517,7 +523,7 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
     }
   });
 
-  // Register the base layer responder for ctrl+c dismissal
+  // Register base layer responder for ctrl + c dismissal
   useEffect(() => {
     setResponder("base", () => {
       if (disabled) return false;
@@ -548,6 +554,7 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
         if (scrollbox && nextIndex < scrollbox.scrollTop) {
           scrollbox.scrollTo(nextIndex);
         }
+
         return nextIndex;
       });
     } else if (key.name === "down") {

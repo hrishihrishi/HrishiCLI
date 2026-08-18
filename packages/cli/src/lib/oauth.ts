@@ -1,5 +1,6 @@
 import open from "open";
 import { saveAuth } from "./auth";
+import { getApiUrl } from "./config";
 
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -13,7 +14,10 @@ function toBase64Url(input: Uint8Array | string) {
 }
 
 async function createPkceChallenge(verifier: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier),
+  );
   return toBase64Url(new Uint8Array(digest));
 }
 
@@ -27,7 +31,9 @@ function decodeState(state: string) {
     throw new Error("Invalid state");
   }
 
-  return JSON.parse(Buffer.from(encoded, "base64url").toString()) as OAuthState;
+  return JSON.parse(
+    Buffer.from(encoded, "base64url").toString(),
+  ) as OAuthState;
 }
 
 function getErrorMessage(error: unknown) {
@@ -35,15 +41,20 @@ function getErrorMessage(error: unknown) {
 }
 
 export async function performLogin() {
-  const clerkFrontendApi = process.env.CLERK_FRONTEND_API;
-  const clientId = process.env.CLERK_OAUTH_CLIENT_ID;
-  const apiUrl = process.env.API_URL ?? "http://localhost:3000";
-
-  if (!clerkFrontendApi) throw new Error("CLERK_FRONTEND_API not set");
-  if (!clientId) throw new Error("CLERK_OAUTH_CLIENT_ID not set");
+  const apiUrl = getApiUrl();
+  const configResponse = await fetch(`${apiUrl}/auth/config`);
+  if (!configResponse.ok) {
+    throw new Error("Failed to load authentication configuration");
+  }
+  const { clerkFrontendApi, clientId } = await configResponse.json() as {
+    clerkFrontendApi: string;
+    clientId: string;
+  };
 
   const nonce = crypto.randomUUID();
-  const codeVerifier = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const codeVerifier = toBase64Url(
+    crypto.getRandomValues(new Uint8Array(32)),
+  );
   const codeChallenge = await createPkceChallenge(codeVerifier);
 
   let settled = false;
@@ -65,7 +76,9 @@ export async function performLogin() {
           settled = true;
           reject(new Error(msg));
           setTimeout(() => server.stop(), 500);
-          return new Response(`Authentication failed: ${msg}`, { status: 400 });
+          return new Response(`Authentication failed: ${msg}`, {
+            status: 400,
+          });
         }
 
         const code = url.searchParams.get("code");
@@ -78,11 +91,13 @@ export async function performLogin() {
           return new Response("Bad request", { status: 400 });
         }
 
-        // Verify nonce from state
+        // Verify nonce from state.
         try {
           const payload = decodeState(state);
 
-          if (payload.nonce !== nonce) throw new Error("State mismatch");
+          if (payload.nonce !== nonce) {
+            throw new Error("State mismatch");
+          }
         } catch (err) {
           settled = true;
           reject(err);
@@ -91,12 +106,14 @@ export async function performLogin() {
         }
 
         try {
-          // Exchange authorization code for Clerk tokens
+          // Exchange authorization code for Clerk tokens.
           const redirectUri = `${apiUrl}/auth/callback`;
 
           const tokenRes = await fetch(`${clerkFrontendApi}/oauth/token`, {
             method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
             body: new URLSearchParams({
               grant_type: "authorization_code",
               code,
@@ -108,10 +125,14 @@ export async function performLogin() {
 
           if (!tokenRes.ok) {
             const details = await tokenRes.text();
-            throw new Error(details || "Failed to exchange authorization code");
+            throw new Error(
+              details || "Failed to exchange authorization code",
+            );
           }
 
-          const tokenData = (await tokenRes.json()) as { access_token: string };
+          const tokenData = (await tokenRes.json()) as {
+            access_token: string;
+          };
 
           settled = true;
           saveAuth({ token: tokenData.access_token });
@@ -123,12 +144,14 @@ export async function performLogin() {
           reject(err);
           const message = getErrorMessage(err);
           setTimeout(() => server.stop(), 500);
-          return new Response(`Authentication failed: ${message}`, { status: 400 });
+          return new Response(`Authentication failed: ${message}`, {
+            status: 400,
+          });
         }
       },
     });
 
-    // Build state with port and nonce
+    // Build state with port and nonce.
     const port = server.port;
     if (typeof port !== "number") {
       server.stop();
@@ -157,6 +180,6 @@ export async function performLogin() {
         server.stop();
         reject(new Error("Login timed out"));
       }
-    }, LOGIN_TIMEOUT_MS)
+    }, LOGIN_TIMEOUT_MS);
   });
 }

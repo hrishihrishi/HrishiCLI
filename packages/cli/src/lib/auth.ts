@@ -2,8 +2,8 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
-  writeFileSync,
   unlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -19,24 +19,26 @@ export function getAuth(): AuthData | null {
   try {
     const data = readFileSync(AUTH_FILE, "utf-8");
     const parsed = JSON.parse(data) as Partial<AuthData>;
+
     return typeof parsed.token === "string" ? { token: parsed.token } : null;
   } catch {
     return null;
   }
 }
 
-export function saveAuth(data: AuthData) {
+export function saveAuth(data: AuthData): void {
   if (!existsSync(AUTH_DIR)) {
-    // Owner-only permissions (rwx------) so other users on the machine can't read tokens
+    // Keep locally stored credentials private to the current OS user.
     mkdirSync(AUTH_DIR, { mode: 0o700 });
   }
+
   writeFileSync(AUTH_FILE, JSON.stringify(data), { mode: 0o600 });
 }
 
-export function clearAuth() {
+export function clearAuth(): void {
   try {
     unlinkSync(AUTH_FILE);
   } catch {
-    // File doesn't exist
+    // The auth file may not exist yet.
   }
 }

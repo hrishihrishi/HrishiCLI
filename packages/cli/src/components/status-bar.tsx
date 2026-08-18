@@ -12,7 +12,6 @@ export function StatusBar() {
       <text fg={mode === Mode.PLAN ? colors.planMode : colors.primary}>
         {mode === Mode.PLAN ? "Plan" : "Build"}
       </text>
-
       <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
         ›
       </text>

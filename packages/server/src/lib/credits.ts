@@ -21,7 +21,7 @@ type TokenCounts = {
 };
 
 const TOKENS_PER_MILLION = 1_000_000;
-// hrishicli charges in internal credits instead of exposing provider pricing.
+// Nightcode charges in internal credits instead of exposing provider pricing.
 // We currently peg 1 credit to $0.01 so credits stay easy to reason about
 // like cents, while still being granular enough for small AI usage. Change
 // this constant if product wants a finer unit like 0.001 or a coarser one.
@@ -31,16 +31,7 @@ function getTokenCounts(usage: LanguageModelUsage): TokenCounts {
   const inputTokens = usage.inputTokens;
   const outputTokens = usage.outputTokens;
 
-  if (
-    inputTokens == null ||
-    outputTokens == null ||
-    !Number.isFinite(inputTokens) ||
-    !Number.isFinite(outputTokens) ||
-    !Number.isInteger(inputTokens) ||
-    !Number.isInteger(outputTokens) ||
-    inputTokens < 0 ||
-    outputTokens < 0
-  ) {
+  if (inputTokens == null || outputTokens == null) {
     throw new Error("Credit conversion requires input and output token counts");
   }
 

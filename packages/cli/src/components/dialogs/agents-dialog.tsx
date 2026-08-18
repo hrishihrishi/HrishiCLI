@@ -3,14 +3,14 @@ import { useDialog } from "../../providers/dialog";
 import { DialogSearchList } from "../dialog-search-list";
 import { Mode, type ModeType } from "@hrishicli/shared";
 
-const AVAILABLE_MODES: ModeType[] = [Mode.BUILD, Mode.PLAN];
-
 type AgentsDialogContentProps = {
   currentMode: ModeType;
   onSelectMode: (mode: ModeType) => void;
 };
 
-function getModeLabel(mode: ModeType) {
+const AVAILABLE_MODES: ModeType[] = [Mode.BUILD, Mode.PLAN];
+
+function getModeLabel(mode: ModeType): string {
   return mode === Mode.PLAN ? "Plan" : "Build";
 }
 

@@ -36,4 +36,4 @@ export function Home() {
       </box>
     </box>
   );
-};
+}

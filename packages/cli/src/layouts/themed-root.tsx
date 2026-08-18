@@ -1,21 +1,23 @@
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { useTheme } from "../providers/theme";
 
 type Props = {
-  children: ReactNode;
-};
+    children: ReactNode;
+}
 
 export function ThemedRoot({ children }: Props) {
-  const { colors } = useTheme();
+    const { colors } = useTheme();
 
-  return (
-    <box 
-      backgroundColor={colors.background} 
-      width="100%" 
-      height="100%" 
-      flexGrow={1}
-    >
-      {children}
-    </box>
-  );
-};
+    const cleanChildren = Children.toArray(children).filter(
+        (child) => typeof child !== "string"
+    );
+
+    return (
+        <box
+            backgroundColor={colors.background}
+            width="100%"
+            height="100%"
+            flexGrow={1}
+        >{cleanChildren}</box>
+    )
+}

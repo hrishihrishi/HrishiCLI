@@ -60,13 +60,13 @@ export const SUPPORTED_CHAT_MODELS = [
       outputUsdPerMillionTokens: 1.25,
     },
   },
-] as const satisfies readonly SupportedChatModelDefinition[];
+] as const satisfies readonly SupportedChatModelDefinition[]
 
 export type SupportedChatModel = (typeof SUPPORTED_CHAT_MODELS)[number];
 export type SupportedChatModelId = SupportedChatModel["id"];
 
 export function findSupportedChatModel(modelId: string) {
-  return SUPPORTED_CHAT_MODELS.find((model) => model.id === modelId);
+    return SUPPORTED_CHAT_MODELS.find((model) => model.id === modelId);
 }
 
 export const DEFAULT_CHAT_MODEL_ID: SupportedChatModelId = "claude-opus-4-6";

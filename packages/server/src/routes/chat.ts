@@ -1,76 +1,31 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { z } from "zod";
 import {
   convertToModelMessages,
   streamText,
   validateUIMessages,
-  type InferUITools,
   type LanguageModelUsage,
-  type UIMessage,
 } from "ai";
 import { db } from "@hrishicli/database/client";
 import type { Prisma } from "@hrishicli/database";
-import {
-  getToolContracts,
-  modeSchema,
-  type ModeType,
-  type ToolContracts,
-} from "@hrishicli/shared";
+import { getToolContracts } from "@hrishicli/shared";
 import { buildSystemPrompt } from "../system-prompt";
 import type { AuthenticatedEnv } from "../middleware/require-auth";
 import { requireCreditsBalance } from "../middleware/require-credits-balance";
 import { calculateCreditsForUsage } from "../lib/credits";
 import { ingestAiUsage } from "../lib/polar";
-import { isSupportedChatModel, resolveChatModel } from "../lib/models";
-
-type ChatMessageMetadata = {
-  mode?: ModeType;
-  model?: string;
-  durationMs?: number;
-  usage?: LanguageModelUsage;
-};
-
-type hrishicliUIMessage = UIMessage<
-  ChatMessageMetadata,
-  never,
-  InferUITools<ToolContracts>
->;
-
-const submitSchema = z.object({
-  id: z.string(),
-  messages: z
-    .array(
-      z.custom<hrishicliUIMessage>((value) => {
-        return (
-          value != null &&
-          typeof value === "object" &&
-          "id" in value &&
-          "parts" in value
-        );
-      }),
-    )
-    .min(1),
-  mode: modeSchema,
-  model: z.string().refine(isSupportedChatModel, "Unsupported model"),
-});
+import { resolveChatModel } from "../lib/models";
+import {
+  hasPendingToolCalls,
+  submitSchema,
+  type hrishicliUIMessage,
+} from "./chat-validation";
 
 const submitValidator = zValidator("json", submitSchema, (result, c) => {
   if (!result.success) {
     return c.json({ error: "Invalid request body" }, 400);
   }
 });
-
-function hasPendingToolCalls(message: hrishicliUIMessage) {
-  return message.parts.some((part) => {
-    if (part.type === "dynamic-tool" || part.type.startsWith("tool-")) {
-      const state = (part as { state?: string }).state;
-      return state !== "output-available" && state !== "output-error";
-    }
-
-    return false;
-  });
-}
 
 const app = new Hono<AuthenticatedEnv>().post(
   "/",
@@ -81,7 +36,10 @@ const app = new Hono<AuthenticatedEnv>().post(
     const { id, messages, mode, model } = c.req.valid("json");
 
     const session = await db.session.findUnique({
-      where: { id, userId },
+      where: {
+        id,
+        userId,
+      },
     });
 
     if (!session) {
@@ -99,13 +57,16 @@ const app = new Hono<AuthenticatedEnv>().post(
     for (const message of messages) {
       const incomingMessage = {
         ...message,
-        metadata: { ...message.metadata, mode, model },
+        metadata: {
+          ...message.metadata,
+          mode,
+          model,
+        },
       } satisfies hrishicliUIMessage;
 
       const existingMessageIndex = mergedMessages.findIndex(
         (m) => m.id === incomingMessage.id,
       );
-
       if (existingMessageIndex === -1) {
         mergedMessages.push(incomingMessage);
       } else {
@@ -117,6 +78,7 @@ const app = new Hono<AuthenticatedEnv>().post(
       messages: mergedMessages,
       tools,
     });
+
     const modelMessages = await convertToModelMessages(nextMessages, { tools });
     let completedUsage: LanguageModelUsage | null = null;
 
@@ -158,7 +120,6 @@ const app = new Hono<AuthenticatedEnv>().post(
             messages: event.messages as unknown as Prisma.InputJsonValue,
           },
         });
-
         if (!completedUsage) return;
 
         try {

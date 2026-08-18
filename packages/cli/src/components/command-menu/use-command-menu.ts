@@ -47,7 +47,7 @@ export function useCommandMenu(): UseCommandMenuReturn {
       push("command", () => {
         close();
         return true;
-      });
+      })
     } else {
       close();
     }
@@ -71,7 +71,7 @@ export function useCommandMenu(): UseCommandMenuReturn {
       close();
     } else if (key.name === "up") {
       key.preventDefault();
-      setSelectedIndex((i: number) => {
+      setSelectedIndex((i) => {
         const newIndex = Math.max(0, i - 1);
         // Keep the highlighted item visible when arrowing past the edge
         const sb = scrollRef.current;
@@ -82,7 +82,7 @@ export function useCommandMenu(): UseCommandMenuReturn {
       });
     } else if (key.name === "down") {
       key.preventDefault();
-      setSelectedIndex((i: number) => {
+      setSelectedIndex((i) => {
         if (filteredCommands.length === 0) {
           return 0;
         }
@@ -110,4 +110,4 @@ export function useCommandMenu(): UseCommandMenuReturn {
     resolveCommand,
     setSelectedIndex,
   };
-};
+}
